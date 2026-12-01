@@ -1,0 +1,1884 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Virtual Fit 3D — Phòng Thử Đồ Thông Minh</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --accent: #2563eb;
+      --ok: #16a34a;
+      --ok-bg: #dcfce7;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --tight: #dc2626;
+      --tight-bg: #fee2e2;
+      --loose: #0284c7;
+      --loose-bg: #e0f2fe;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* HEADER */
+    header {
+      background: linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 10px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      display: grid; place-items: center; font-weight: 800; font-size: 14px;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 11.5px; color: #cbd5e1; }
+    .header-badges { display: flex; align-items: center; gap: 10px; }
+    .privacy-pill {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    /* MAIN 3-COLUMN WORKSPACE */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 310px 1fr 370px;
+      gap: 14px;
+      padding: 14px;
+      height: calc(100vh - 54px);
+      min-height: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+    .panel::-webkit-scrollbar { width: 5px; }
+    .panel::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+
+    .section-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* SEGMENTED CONTROL (Gender / Fit pref) */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+    .segmented.three { grid-template-columns: repeat(3, 1fr); }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 6px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+
+    /* SLIDERS */
+    .input-group { display: flex; flex-direction: column; gap: 5px; }
+    .input-label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 600; color: #334155;
+    }
+    .val-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 58px;
+      text-align: center;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    /* ACTION BUTTONS LEFT */
+    .ai-estimate-box {
+      background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 100%);
+      border: 1px solid #bfdbfe;
+      border-radius: 11px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ai-estimate-box p { font-size: 11.5px; color: #1e40af; line-height: 1.4; }
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-outline {
+      background: #fff; color: #334155; border: 1px solid #cbd5e1;
+    }
+    .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
+
+    /* CENTER 3D STAGE */
+    .stage-center {
+      background: radial-gradient(circle at 50% 35%, #ffffff 0%, #e2e8f0 75%, #cbd5e1 100%);
+      border-radius: var(--radius);
+      border: 1px solid #cbd5e1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: inset 0 0 40px rgba(15, 23, 42, 0.04);
+    }
+    #canvas-container {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      position: relative;
+    }
+    #canvas-container:active { cursor: grabbing; }
+
+    /* FLOATING STAGE OVERLAYS */
+    .stage-top-bar {
+      position: absolute;
+      top: 12px; left: 12px; right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 5;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stage-pills { display: flex; gap: 6px; pointer-events: auto; }
+    .pill-toggle {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    .pill-toggle:hover { background: #fff; border-color: var(--accent); }
+    .pill-toggle.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .cam-presets {
+      position: absolute;
+      right: 12px;
+      top: 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 5;
+    }
+    .cam-btn {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .cam-btn:hover { background: #fff; color: var(--accent); border-color: var(--accent); }
+
+    .heatmap-legend {
+      position: absolute;
+      left: 12px;
+      bottom: 62px;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(6px);
+      color: #f8fafc;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      z-index: 5;
+    }
+    .heatmap-legend.show { display: flex; }
+    .legend-row { display: flex; align-items: center; gap: 7px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .toast {
+      position: absolute;
+      bottom: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s;
+      z-index: 10;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* TURNTABLE CONTROLS */
+    .turntable-controls {
+      background: rgba(255, 255, 255, 0.94);
+      border-top: 1px solid var(--border);
+      padding: 9px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 5;
+    }
+    .turntable-controls label { font-size: 12.5px; font-weight: 700; color: #334155; white-space: nowrap; }
+    .turntable-controls input[type="range"] { flex: 1; }
+    .btn-spin {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-spin.active { background: var(--accent); color: #fff; }
+
+    /* RIGHT PANEL: PRODUCT + REPORT FIGURE 1 AI DASHBOARD */
+    .garment-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .garment-card {
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .garment-card .g-name { font-size: 12px; font-weight: 700; color: var(--text); }
+    .garment-card .g-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    .garment-card.active {
+      border-color: var(--accent);
+      background: var(--primary-light);
+    }
+
+    .color-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 600; color: #334155;
+    }
+    .swatches { display: flex; gap: 7px; }
+    .swatch {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 2px solid #cbd5e1; cursor: pointer; transition: 0.15s;
+    }
+    .swatch.active { transform: scale(1.16); border-color: var(--text); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); }
+
+    .size-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .size-btn {
+      padding: 8px 0;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: #1e293b;
+      font-weight: 700;
+      font-size: 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: 0.15s;
+      position: relative;
+    }
+    .size-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .size-btn.recommended::after {
+      content: 'AI';
+      position: absolute;
+      top: -7px; right: -4px;
+      background: var(--ok);
+      color: #fff;
+      font-size: 9px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 800;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      font-size: 12px;
+    }
+    .spec-item { display: flex; justify-content: space-between; color: var(--muted); }
+    .spec-item strong { color: var(--text); }
+
+    /* AI REPORT DASHBOARD (Aligned with Hình 1 in Report) */
+    .ai-result-card {
+      border: 1.5px solid #86efac;
+      background: #f0fdf4;
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .ai-result-card.warn { border-color: #fcd34d; background: #fffbeb; }
+    .ai-result-card.tight { border-color: #fca5a5; background: #fef2f2; }
+    .ai-result-card.loose { border-color: #93c5fd; background: #eff6ff; }
+
+    .ai-size-big { font-size: 26px; font-weight: 800; color: #166534; line-height: 1.1; }
+    .ai-sub-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #15803d; letter-spacing: 0.4px; }
+    .ai-match-badge {
+      background: #166534; color: #fff;
+      padding: 5px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; text-align: center;
+    }
+    .btn-apply-best {
+      margin-top: 5px;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #16a34a;
+      background: #fff;
+      color: #166534;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* REGIONAL BARS */
+    .region-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .region-title {
+      font-size: 11.5px; font-weight: 800; color: var(--primary);
+      text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .region-row {
+      display: grid;
+      grid-template-columns: 92px 1fr 78px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .bar-track {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+    .status-pill {
+      text-align: center;
+      padding: 3px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .st-ok { background: var(--ok-bg); color: #166534; border-color: #86efac; }
+    .st-warn { background: var(--warn-bg); color: #92400e; border-color: #fcd34d; }
+    .st-tight { background: var(--tight-bg); color: #991b1b; border-color: #fca5a5; }
+    .st-loose { background: var(--loose-bg); color: #075985; border-color: #7dd3fc; }
+
+    /* AI ADVICE BOX (Bottom blue box in Hình 1) */
+    .ai-advice-box {
+      background: #eff6ff;
+      border: 1.5px solid #60a5fa;
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+    .ai-advice-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #1e3a8a;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .ai-advice-text {
+      font-size: 12.5px;
+      color: #1e293b;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 1120px) {
+      body { height: auto; overflow: auto; }
+      .workspace { grid-template-columns: 1fr; height: auto; }
+      .stage-center { height: 520px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-logo">3D</div>
+      <div>
+        <div class="brand-title">AI Virtual Fit 3D — Phòng Thử Đồ Thông Minh</div>
+        <div class="brand-sub">Hình nộm 3D tùy chỉnh theo số đo & Tư vấn chọn size bằng AI (Nhóm 8)</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <div class="privacy-pill">🔒 Bảo mật riêng tư • Không cần gửi ảnh thật</div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- CỘT 1: HỒ SƠ & THÔNG SỐ CƠ THỂ -->
+    <section class="panel">
+      <div class="section-title">
+        <span>1. Hồ sơ cơ thể 3D</span>
+        <span id="profile-status" style="font-size:11px; font-weight:600; color:#16a34a; text-transform:none;"></span>
+      </div>
+
+      <div>
+        <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:5px;">Dáng hình nộm</div>
+        <div class="segmented" id="gender-seg">
+          <button class="seg-btn active" data-gender="male">Nam</button>
+          <button class="seg-btn" data-gender="female">Nữ</button>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label"><span>Chiều cao</span><span class="val-badge" id="val-height">170 cm</span></div>
+        <input type="range" id="height" min="145" max="195" value="170" />
+      </div>
+
+      <div class="input-group">
+        <div class="input-label"><span>Cân nặng</span><span class="val-badge" id="val-weight">62 kg</span></div>
+        <input type="range" id="weight" min="40" max="100" value="62" />
+      </div>
+
+      <div class="ai-estimate-box">
+        <p><strong>AI ước lượng số đo thiếu:</strong> Nếu chưa có thước dây, để AI ước tính 3 vòng & ngang vai từ chiều cao và cân nặng.</p>
+        <button class="btn btn-primary" id="btn-ai-estimate">✨ AI ước lượng 3 vòng & vai</button>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label"><span>Vòng 1 (Ngực)</span><span class="val-badge" id="val-chest">90 cm</span></div>
+        <input type="range" id="chest" min="74" max="116" value="90" />
+      </div>
+
+      <div class="input-group">
+        <div class="input-label"><span>Vòng 2 (Eo)</span><span class="val-badge" id="val-waist">74 cm</span></div>
+        <input type="range" id="waist" min="54" max="104" value="74" />
+      </div>
+
+      <div class="input-group">
+        <div class="input-label"><span>Vòng 3 (Hông)</span><span class="val-badge" id="val-hip">92 cm</span></div>
+        <input type="range" id="hip" min="78" max="118" value="92" />
+      </div>
+
+      <div class="input-group">
+        <div class="input-label"><span>Độ ngang vai</span><span class="val-badge" id="val-shoulder">43 cm</span></div>
+        <input type="range" id="shoulder" min="34" max="54" value="43" />
+      </div>
+
+      <div>
+        <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:5px;">Sở thích mặc</div>
+        <div class="segmented three" id="pref-seg">
+          <button class="seg-btn" data-pref="slim">Ôm gọn</button>
+          <button class="seg-btn active" data-pref="regular">Vừa vặn</button>
+          <button class="seg-btn" data-pref="relaxed">Rộng rãi</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btn-save">💾 Lưu hồ sơ</button>
+        <button class="btn btn-outline" id="btn-reset">↺ Mặc định</button>
+      </div>
+    </section>
+
+    <!-- CỘT 2: SÂN KHẤU 3D CHÂN THỰC -->
+    <section class="stage-center">
+      <div class="stage-top-bar">
+        <div class="stage-pills">
+          <button class="pill-toggle" id="btn-heatmap">🌡️ Bản đồ độ căng vải</button>
+          <button class="pill-toggle" id="btn-pose">🙌 Thử giơ tay vận động</button>
+        </div>
+        <div class="pill-toggle" style="pointer-events:none; font-size:11.5px; color:#475569;">
+          Kéo chuột để xoay • Cuộn để phóng to
+        </div>
+      </div>
+
+      <div class="cam-presets">
+        <button class="cam-btn" data-angle="0">Mặt trước</button>
+        <button class="cam-btn" data-angle="38">Góc 3/4</button>
+        <button class="cam-btn" data-angle="90">Mặt nghiêng</button>
+        <button class="cam-btn" data-angle="180">Mặt sau</button>
+      </div>
+
+      <div class="heatmap-legend" id="heatmap-legend">
+        <div style="font-weight:700; margin-bottom:2px;">Bản đồ áp lực vải lên cơ thể</div>
+        <div class="legend-row"><span class="dot" style="background:#ef4444;"></span> Chật / Căng vải (nên tăng size)</div>
+        <div class="legend-row"><span class="dot" style="background:#f59e0b;"></span> Hơi ôm sát cơ thể</div>
+        <div class="legend-row"><span class="dot" style="background:#22c55e;"></span> Vừa vặn lý tưởng</div>
+        <div class="legend-row"><span class="dot" style="background:#38bdf8;"></span> Rộng rãi / Oversize</div>
+      </div>
+
+      <div class="toast" id="toast">Thông báo</div>
+      <div id="canvas-container"></div>
+
+      <div class="turntable-controls">
+        <label for="rotate-slider">Bục xoay 360° (<span id="angle-val">18°</span>)</label>
+        <input type="range" id="rotate-slider" min="0" max="360" value="18" />
+        <button class="btn-spin" id="btn-spin">Tự xoay</button>
+      </div>
+    </section>
+
+    <!-- CỘT 3: SẢN PHẨM & BẢNG TƯ VẤN AI (THEO HÌNH 1 BÁO CÁO) -->
+    <section class="panel">
+      <div class="section-title">
+        <span>2. Sản phẩm & Đánh giá AI</span>
+      </div>
+
+      <div class="garment-tabs" id="garment-tabs">
+        <div class="garment-card active" data-garment="tshirt">
+          <div class="g-name">Áo Thun</div>
+          <div class="g-sub">Co giãn 4 chiều</div>
+        </div>
+        <div class="garment-card" data-garment="polo">
+          <div class="g-name">Áo Polo</div>
+          <div class="g-sub">Co giãn nhẹ</div>
+        </div>
+        <div class="garment-card" data-garment="oxford">
+          <div class="g-name">Sơ Mi Oxford</div>
+          <div class="g-sub">Ít co giãn</div>
+        </div>
+      </div>
+
+      <div class="color-row">
+        <span>Màu sắc vải:</span>
+        <div class="swatches" id="color-swatches">
+          <button class="swatch active" data-color="#1d6fa5" style="background:#1d6fa5;" title="Xanh Đại Dương"></button>
+          <button class="swatch" data-color="#1e293b" style="background:#1e293b;" title="Đen Carbon"></button>
+          <button class="swatch" data-color="#e2e8f0" style="background:#e2e8f0;" title="Trắng Kem"></button>
+          <button class="swatch" data-color="#2f5d50" style="background:#2f5d50;" title="Xanh Rêu"></button>
+          <button class="swatch" data-color="#881337" style="background:#881337;" title="Đỏ Đô"></button>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:6px;">Chọn Size thử trên hình nộm</div>
+        <div class="size-grid" id="size-grid">
+          <button class="size-btn" data-size="S">S</button>
+          <button class="size-btn active" data-size="M">M</button>
+          <button class="size-btn" data-size="L">L</button>
+          <button class="size-btn" data-size="XL">XL</button>
+        </div>
+      </div>
+
+      <div class="spec-grid">
+        <div class="spec-item"><span>Ngực áo:</span><strong id="spec-chest">96 cm</strong></div>
+        <div class="spec-item"><span>Eo áo:</span><strong id="spec-waist">90 cm</strong></div>
+        <div class="spec-item"><span>Ngang vai:</span><strong id="spec-shoulder">44 cm</strong></div>
+        <div class="spec-item"><span>Dài áo:</span><strong id="spec-length">68 cm</strong></div>
+        <div class="spec-item" style="grid-column:span 2; border-top:1px dashed #e2e8f0; padding-top:5px;">
+          <span>Chất liệu:</span><strong id="spec-material">Cotton co giãn 4 chiều</strong>
+        </div>
+      </div>
+
+      <!-- KẾT QUẢ TƯ VẤN SIZE THEO HÌNH 1 BÁO CÁO -->
+      <div class="ai-result-card" id="ai-result-card">
+        <div>
+          <div class="ai-sub-label">Size gợi ý phù hợp nhất</div>
+          <div class="ai-size-big" id="best-size-text">SIZE M</div>
+          <button class="btn-apply-best" id="btn-apply-best" style="display:none;">Mặc thử size gợi ý</button>
+        </div>
+        <div style="text-align:right;">
+          <div class="ai-match-badge" id="overall-badge">Đang thử: Vừa đẹp</div>
+          <div style="font-size:11.5px; color:#475569; margin-top:5px; font-weight:600;" id="match-score">Độ tương thích: 95%</div>
+        </div>
+      </div>
+
+      <!-- CHI TIẾT ĐỘ VỪA VẶN TỪNG VÙNG -->
+      <div class="region-box">
+        <div class="region-title">Chi tiết độ vừa vặn từng vùng (Theo màu sắc)</div>
+        <div class="region-row">
+          <span>Vai &amp; ngực</span>
+          <div class="bar-track"><div class="bar-fill" id="bar-chest" style="width:82%; background:#16a34a;"></div></div>
+          <span class="status-pill st-ok" id="pill-chest">Vừa vặn</span>
+        </div>
+        <div class="region-row">
+          <span>Vùng eo</span>
+          <div class="bar-track"><div class="bar-fill" id="bar-waist" style="width:78%; background:#16a34a;"></div></div>
+          <span class="status-pill st-ok" id="pill-waist">Vừa vặn</span>
+        </div>
+        <div class="region-row">
+          <span>Vùng hông</span>
+          <div class="bar-track"><div class="bar-fill" id="bar-hip" style="width:65%; background:#d97706;"></div></div>
+          <span class="status-pill st-warn" id="pill-hip">Hơi ôm</span>
+        </div>
+      </div>
+
+      <!-- LỜI KHUYÊN TỪ AI -->
+      <div class="ai-advice-box">
+        <div class="ai-advice-title">🤖 Lời khuyên từ AI</div>
+        <div class="ai-advice-text" id="ai-advice-text">
+          Size M vừa đẹp ở phần vai, ngực và eo theo đúng số đo bạn nhập.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================
+    // 1. DỮ LIỆU SẢN PHẨM & THÔNG SỐ CHỦ SHOP (THEO MỤC 3.2.2)
+    // =========================================================
+    const GARMENTS = {
+      tshirt: {
+        name: 'Áo Thun Thể Thao Active',
+        material: 'Cotton co giãn 4 chiều',
+        stretch: 4, // Độ dung sai co giãn (cm)
+        weave: 'jersey',
+        hasCollar: false,
+        hasButtons: false,
+        hasStripe: true,
+        sizes: {
+          S:  { chest: 90,  waist: 84,  hip: 90,  shoulder: 41, length: 64 },
+          M:  { chest: 96,  waist: 90,  hip: 96,  shoulder: 44, length: 68 },
+          L:  { chest: 104, waist: 98,  hip: 104, shoulder: 47, length: 71 },
+          XL: { chest: 112, waist: 106, hip: 112, shoulder: 50, length: 74 }
+        }
+      },
+      polo: {
+        name: 'Áo Polo Classic Pique',
+        material: 'Vải cá sấu Pique co giãn nhẹ',
+        stretch: 2,
+        weave: 'pique',
+        hasCollar: true,
+        hasButtons: true,
+        hasStripe: false,
+        sizes: {
+          S:  { chest: 92,  waist: 86,  hip: 91,  shoulder: 42, length: 66 },
+          M:  { chest: 98,  waist: 92,  hip: 97,  shoulder: 45, length: 69 },
+          L:  { chest: 105, waist: 99,  hip: 104, shoulder: 48, length: 72 },
+          XL: { chest: 113, waist: 107, hip: 112, shoulder: 51, length: 75 }
+        }
+      },
+      oxford: {
+        name: 'Áo Sơ Mi Oxford Công Sở',
+        material: 'Vải Oxford / Kaki ít co giãn',
+        stretch: 0,
+        weave: 'oxford',
+        hasCollar: true,
+        hasButtons: true,
+        hasStripe: false,
+        sizes: {
+          S:  { chest: 94,  waist: 86,  hip: 93,  shoulder: 42, length: 69 },
+          M:  { chest: 100, waist: 92,  hip: 99,  shoulder: 45, length: 72 },
+          L:  { chest: 108, waist: 100, hip: 107, shoulder: 48, length: 75 },
+          XL: { chest: 116, waist: 108, hip: 115, shoulder: 51, length: 78 }
+        }
+      }
+    };
+
+    const state = {
+      gender: 'male',
+      height: 170,
+      weight: 62,
+      chest: 90,
+      waist: 74,
+      hip: 92,
+      shoulder: 43,
+      fitPref: 'regular', // slim | regular | relaxed
+      garmentKey: 'tshirt',
+      size: 'M',
+      bestSize: 'M',
+      colorHex: '#1d6fa5',
+      heatmapMode: false,
+      poseRaised: false,
+      autoSpin: false
+    };
+
+    // =========================================================
+    // 2. KHỞI TẠO CẢNH STUDIO 3D CHUYÊN NGHIỆP (THREE.JS)
+    // =========================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(36, container.clientWidth / container.clientHeight, 0.1, 50);
+    let camDistance = 3.15;
+    let camElevation = 1.18;
+    let targetCamDistance = 3.15;
+    let targetCamElevation = 1.18;
+    const lookTarget = new THREE.Vector3(0, 0.96, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    // Ánh sáng 3 điểm chuẩn Studio thời trang
+    const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 0.72);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffcf5, 1.05);
+    keyLight.position.set(2.6, 4.4, 3.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 12;
+    keyLight.shadow.camera.left = -1.6;
+    keyLight.shadow.camera.right = 1.6;
+    keyLight.shadow.camera.top = 2.4;
+    keyLight.shadow.camera.bottom = -0.4;
+    keyLight.shadow.bias = -0.0006;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.48);
+    fillLight.position.set(-3.2, 2.2, 1.8);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.6);
+    rimLight.position.set(0.2, 2.8, -3.2);
+    scene.add(rimLight);
+
+    // Mặt sàn nhận bóng mềm
+    const shadowFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(8, 8),
+      new THREE.ShadowMaterial({ opacity: 0.16 })
+    );
+    shadowFloor.rotation.x = -Math.PI / 2;
+    shadowFloor.receiveShadow = true;
+    scene.add(shadowFloor);
+
+    // Nhóm xoay bục 360°
+    const turntableGroup = new THREE.Group();
+    turntableGroup.rotation.y = 18 * Math.PI / 180;
+    let targetRotationY = turntableGroup.rotation.y;
+    scene.add(turntableGroup);
+
+    // Tạo bục xoay Studio cao cấp
+    function buildStudioTurntable() {
+      const baseOuter = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.68, 0.74, 0.06, 64),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.55 })
+      );
+      baseOuter.position.y = 0.03;
+      baseOuter.receiveShadow = true;
+      turntableGroup.add(baseOuter);
+
+      const ledRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.665, 0.009, 12, 72),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7, roughness: 0.2 })
+      );
+      ledRing.rotation.x = Math.PI / 2;
+      ledRing.position.y = 0.061;
+      turntableGroup.add(ledRing);
+
+      const topSurface = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.65, 0.65, 0.064, 64),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42, metalness: 0.05 })
+      );
+      topSurface.position.y = 0.032;
+      topSurface.receiveShadow = true;
+      turntableGroup.add(topSurface);
+
+      // Vạch chia độ quanh bục
+      const tickMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
+      for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2;
+        const isMain = i % 6 === 0;
+        const tick = new THREE.Mesh(
+          new THREE.BoxGeometry(isMain ? 0.012 : 0.006, 0.002, isMain ? 0.06 : 0.03),
+          isMain ? new THREE.MeshBasicMaterial({ color: 0x2563eb }) : tickMat
+        );
+        tick.position.set(Math.sin(ang) * 0.58, 0.065, Math.cos(ang) * 0.58);
+        tick.rotation.y = ang;
+        turntableGroup.add(tick);
+      }
+    }
+    buildStudioTurntable();
+
+    // =========================================================
+    // 3. TẠO VÂN VẢI PROCEDURAL (CANVAS TEXTURE)
+    // =========================================================
+    function createFabricBumpTexture(type = 'jersey') {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 128, 128);
+
+      for (let y = 0; y < 128; y += 2) {
+        for (let x = 0; x < 128; x += 2) {
+          let v = 128;
+          if (type === 'pique') {
+            v = ((x + y) % 4 === 0) ? 165 : 100;
+          } else if (type === 'oxford') {
+            v = (x % 4 === 0 || y % 4 === 0) ? 150 : 112;
+          } else {
+            v = (x % 2 === 0) ? (122 + (y % 4) * 8) : 118;
+          }
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(16, 16);
+      return tex;
+    }
+
+    const fabricTextures = {
+      jersey: createFabricBumpTexture('jersey'),
+      pique: createFabricBumpTexture('pique'),
+      oxford: createFabricBumpTexture('oxford')
+    };
+
+    // =========================================================
+    // 4. DỰNG HÌNH NỘM GIẢI PHẪU 3D & TRANG PHỤC MỀM MẠI
+    // =========================================================
+    const mannequin = new THREE.Group();
+    mannequin.position.y = 0.064;
+    turntableGroup.add(mannequin);
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6c7b2, roughness: 0.56, metalness: 0.02 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.72 });
+    const pantsMat = new THREE.MeshStandardMaterial({
+      color: 0x2c3a4f, roughness: 0.85, bumpMap: fabricTextures.oxford, bumpScale: 0.004
+    });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.45 });
+    const soleMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+
+    const shirtMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(state.colorHex),
+      roughness: 0.78,
+      metalness: 0.02,
+      bumpMap: fabricTextures.jersey,
+      bumpScale: 0.0045,
+      side: THREE.DoubleSide,
+      vertexColors: false
+    });
+
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 });
+    const buttonMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.1 });
+
+    // --- 4.1. Thân người & Áo dựng bằng lưới tham số cong giải phẫu ---
+    const RAD_SEGS = 48;
+    const Y_SEGS = 36;
+
+    function createParametricGridGeometry(radSegs, ySegs) {
+      const geo = new THREE.BufferGeometry();
+      const vertCount = (ySegs + 1) * (radSegs + 1);
+      const positions = new Float32Array(vertCount * 3);
+      const colors = new Float32Array(vertCount * 3);
+      const uvs = new Float32Array(vertCount * 2);
+      const indices = [];
+
+      for (let iy = 0; iy <= ySegs; iy++) {
+        for (let ix = 0; ix <= radSegs; ix++) {
+          const idx = iy * (radSegs + 1) + ix;
+          uvs[idx * 2] = ix / radSegs;
+          uvs[idx * 2 + 1] = iy / ySegs;
+          colors[idx * 3] = 1; colors[idx * 3 + 1] = 1; colors[idx * 3 + 2] = 1;
+        }
+      }
+      for (let iy = 0; iy < ySegs; iy++) {
+        for (let ix = 0; ix < radSegs; ix++) {
+          const a = iy * (radSegs + 1) + ix;
+          const b = (iy + 1) * (radSegs + 1) + ix;
+          const c = (iy + 1) * (radSegs + 1) + (ix + 1);
+          const d = iy * (radSegs + 1) + (ix + 1);
+          // Outward winding order
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      return geo;
+    }
+
+    const torsoGeo = createParametricGridGeometry(RAD_SEGS, Y_SEGS);
+    const torsoMesh = new THREE.Mesh(torsoGeo, skinMat);
+    torsoMesh.castShadow = true;
+    torsoMesh.receiveShadow = true;
+    mannequin.add(torsoMesh);
+
+    const shirtGeo = createParametricGridGeometry(RAD_SEGS, Y_SEGS);
+    const shirtMesh = new THREE.Mesh(shirtGeo, shirtMat);
+    shirtMesh.castShadow = true;
+    shirtMesh.receiveShadow = true;
+    mannequin.add(shirtMesh);
+
+    // Phần quần vùng hông (mặc mượt trên thân dưới)
+    const pelvisPantsGeo = createParametricGridGeometry(RAD_SEGS, 12);
+    const pelvisPantsMesh = new THREE.Mesh(pelvisPantsGeo, pantsMat);
+    pelvisPantsMesh.castShadow = true;
+    pelvisPantsMesh.receiveShadow = true;
+    mannequin.add(pelvisPantsMesh);
+
+    // Cổ áo & chi tiết áo (cổ bẻ Polo/Sơ mi, khuy áo, sọc thể thao)
+    const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 14, 36), shirtMat);
+    collarRing.rotation.x = Math.PI / 2 + 0.14;
+    mannequin.add(collarRing);
+
+    const poloCollarGroup = new THREE.Group();
+    const collarFlapGeo = new THREE.BoxGeometry(0.068, 0.042, 0.01);
+    const leftFlap = new THREE.Mesh(collarFlapGeo, shirtMat);
+    leftFlap.position.set(-0.042, -0.012, 0.056);
+    leftFlap.rotation.set(-0.35, 0.42, 0.35);
+    const rightFlap = new THREE.Mesh(collarFlapGeo, shirtMat);
+    rightFlap.position.set(0.042, -0.012, 0.056);
+    rightFlap.rotation.set(-0.35, -0.42, -0.35);
+    poloCollarGroup.add(leftFlap, rightFlap);
+    mannequin.add(poloCollarGroup);
+
+    const buttonsGroup = new THREE.Group();
+    for (let i = 0; i < 5; i++) {
+      const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 12), buttonMat);
+      btn.rotation.x = Math.PI / 2;
+      buttonsGroup.add(btn);
+    }
+    mannequin.add(buttonsGroup);
+
+    const stripeMesh = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.006, 8, 48), accentMat);
+    stripeMesh.rotation.x = Math.PI / 2;
+    mannequin.add(stripeMesh);
+
+    // --- 4.2. Đầu, Cổ & Tóc phong cách Mannequin Studio ---
+    const headGroup = new THREE.Group();
+    mannequin.add(headGroup);
+
+    const neckPts = [
+      new THREE.Vector2(0.064, 0.00),
+      new THREE.Vector2(0.054, 0.04),
+      new THREE.Vector2(0.052, 0.09),
+      new THREE.Vector2(0.056, 0.12)
+    ];
+    const neckMesh = new THREE.Mesh(new THREE.LatheGeometry(neckPts, 28), skinMat);
+    neckMesh.castShadow = true;
+    headGroup.add(neckMesh);
+
+    // Hình đầu oval giải phẫu (có hàm thon nhẹ)
+    const headPts = [];
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20;
+      const ang = t * Math.PI;
+      let r = Math.sin(ang) * 0.095;
+      if (t < 0.35) r *= 0.84 + (t / 0.35) * 0.16; // Thu gọn cằm tự nhiên
+      const y = 0.095 + (1 - Math.cos(ang)) * 0.112;
+      headPts.push(new THREE.Vector2(Math.max(0.001, r), y));
+    }
+    const headMesh = new THREE.Mesh(new THREE.LatheGeometry(headPts, 32), skinMat);
+    headMesh.scale.set(0.92, 1, 1.06);
+    headMesh.castShadow = true;
+    headGroup.add(headMesh);
+
+    // Tóc tối giản phân biệt Nam / Nữ
+    const maleHair = new THREE.Mesh(
+      new THREE.SphereGeometry(0.098, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.56),
+      hairMat
+    );
+    maleHair.position.set(0, 0.215, -0.006);
+    maleHair.scale.set(0.94, 1.04, 1.08);
+    maleHair.castShadow = true;
+    headGroup.add(maleHair);
+
+    const femaleHairGroup = new THREE.Group();
+    const fCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.102, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.62),
+      hairMat
+    );
+    fCap.position.set(0, 0.215, -0.008);
+    fCap.scale.set(0.96, 1.05, 1.1);
+    const fBun = new THREE.Mesh(new THREE.SphereGeometry(0.056, 20, 20), hairMat);
+    fBun.position.set(0, 0.185, -0.105);
+    femaleHairGroup.add(fCap, fBun);
+    femaleHairGroup.visible = false;
+    headGroup.add(femaleHairGroup);
+
+    // --- 4.3. Đôi chân giải phẫu (Quần âu + Giày tối giản) ---
+    function createLegGroup(sideSign) {
+      const g = new THREE.Group();
+      const legPts = [
+        new THREE.Vector2(0.038, 0.05),  // Cổ chân
+        new THREE.Vector2(0.044, 0.14),
+        new THREE.Vector2(0.057, 0.28),  // Bắp chân
+        new THREE.Vector2(0.052, 0.42),  // Đầu gối
+        new THREE.Vector2(0.068, 0.58),  // Đùi giữa
+        new THREE.Vector2(0.084, 0.76),  // Đùi trên
+        new THREE.Vector2(0.075, 0.86)
+      ];
+      const legMesh = new THREE.Mesh(new THREE.LatheGeometry(legPts, 28), pantsMat);
+      legMesh.scale.set(0.96, 1, 1.05);
+      legMesh.castShadow = true;
+      legMesh.receiveShadow = true;
+      g.add(legMesh);
+
+      // Giày sneaker tối giản
+      const shoeUpper = new THREE.Mesh(new THREE.SphereGeometry(0.052, 20, 14), shoeMat);
+      shoeUpper.scale.set(0.85, 0.65, 1.75);
+      shoeUpper.position.set(0, 0.034, 0.036);
+      shoeUpper.castShadow = true;
+      const shoeSole = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.048, 0.018, 20), soleMat);
+      shoeSole.scale.set(0.95, 1, 1.9);
+      shoeSole.position.set(0, 0.009, 0.036);
+      g.add(shoeUpper, shoeSole);
+
+      g.position.x = sideSign * 0.098;
+      return g;
+    }
+    const leftLeg = createLegGroup(-1);
+    const rightLeg = createLegGroup(1);
+    mannequin.add(leftLeg, rightLeg);
+
+    // --- 4.4. Hai cánh tay & Tay áo có khớp xoay vai ---
+    function createArmRig(sideSign) {
+      const pivot = new THREE.Group();
+      // Khớp vai tròn mượt
+      const shoulderBall = new THREE.Mesh(new THREE.SphereGeometry(0.054, 20, 20), skinMat);
+      pivot.add(shoulderBall);
+
+      // Cánh tay liền mạch (bắp tay -> khuỷu -> cẳng tay -> cổ tay)
+      const armPts = [
+        new THREE.Vector2(0.024, -0.53), // Cổ tay
+        new THREE.Vector2(0.033, -0.40), // Cẳng tay
+        new THREE.Vector2(0.041, -0.27), // Khuỷu
+        new THREE.Vector2(0.046, -0.14), // Bắp tay
+        new THREE.Vector2(0.051, 0.00)   // Vai
+      ];
+      const armMesh = new THREE.Mesh(new THREE.LatheGeometry(armPts, 24), skinMat);
+      armMesh.castShadow = true;
+      pivot.add(armMesh);
+
+      // Bàn tay cách điệu
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 14), skinMat);
+      hand.scale.set(0.72, 1.55, 0.95);
+      hand.position.set(0, -0.575, 0.005);
+      pivot.add(hand);
+
+      // Tay áo 3D (hỗ trợ cả ngắn tay và dài tay sơ mi)
+      const sleeveShortPts = [
+        new THREE.Vector2(0.058, -0.21),
+        new THREE.Vector2(0.060, -0.10),
+        new THREE.Vector2(0.064, 0.015),
+        new THREE.Vector2(0.040, 0.048)
+      ];
+      const sleeveShort = new THREE.Mesh(new THREE.LatheGeometry(sleeveShortPts, 26), shirtMat);
+      sleeveShort.castShadow = true;
+      pivot.add(sleeveShort);
+
+      const sleeveLongPts = [
+        new THREE.Vector2(0.038, -0.51),
+        new THREE.Vector2(0.045, -0.36),
+        new THREE.Vector2(0.054, -0.20),
+        new THREE.Vector2(0.064, 0.015),
+        new THREE.Vector2(0.040, 0.048)
+      ];
+      const sleeveLong = new THREE.Mesh(new THREE.LatheGeometry(sleeveLongPts, 26), shirtMat);
+      sleeveLong.castShadow = true;
+      sleeveLong.visible = false;
+      pivot.add(sleeveLong);
+
+      pivot.userData = { sideSign, sleeveShort, sleeveLong, armMesh };
+      return pivot;
+    }
+    const leftArm = createArmRig(-1);
+    const rightArm = createArmRig(1);
+    mannequin.add(leftArm, rightArm);
+
+    // =========================================================
+    // 5. HÀM TOÁN HỌC ĐIÊU KHẮC THÂN & ÁO + HEATMAP ĐỘ CĂNG
+    // =========================================================
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    // Chuyển đổi chu vi (cm) thành bán kính X, Z theo tỷ lệ giải phẫu
+    function circToRadii(cm, aspect) {
+      const m = cm / 100;
+      const k = 2 * Math.PI * Math.sqrt((1 + 1 / (aspect * aspect)) / 2);
+      const rx = m / k;
+      return { rx, rz: rx / aspect };
+    }
+
+    // Màu Heatmap theo độ dư vải (cm) có tính độ co giãn
+    function getHeatColor(effectiveDiff) {
+      const c = new THREE.Color();
+      if (effectiveDiff < -1) {
+        c.setHex(0xef4444); // Đỏ: Chật
+      } else if (effectiveDiff < 3) {
+        const t = (effectiveDiff + 1) / 4;
+        c.setHex(0xef4444).lerp(new THREE.Color(0xf59e0b), t); // Đỏ -> Cam
+      } else if (effectiveDiff <= 11) {
+        c.setHex(0x22c55e); // Xanh lá: Vừa vặn lý tưởng
+      } else {
+        const t = Math.min(1, (effectiveDiff - 11) / 10);
+        c.setHex(0x22c55e).lerp(new THREE.Color(0x38bdf8), t); // Xanh lá -> Xanh dương rộng
+      }
+      return c;
+    }
+
+    function evaluateTorsoSlice(v, params) {
+      // v in [0..1] tương ứng y từ 0.78m (đáy chậu) đến 1.44m (chân cổ)
+      const isFemale = params.gender === 'female';
+      const hipR = circToRadii(params.hip, isFemale ? 1.32 : 1.38);
+      const waistR = circToRadii(params.waist, isFemale ? 1.28 : 1.30);
+      const chestR = circToRadii(params.chest, isFemale ? 1.30 : 1.40);
+      const shHalf = (params.shoulder / 100) * 0.49;
+      const neckR = isFemale ? 0.050 : 0.058;
+
+      let rx, rz;
+      if (v < 0.16) {
+        const t = v / 0.16;
+        rx = hipR.rx * (0.86 + 0.14 * smoothstep(0, 1, t));
+        rz = hipR.rz * (0.82 + 0.18 * smoothstep(0, 1, t));
+      } else if (v < 0.44) {
+        const t = smoothstep(0.16, 0.44, v);
+        rx = hipR.rx * (1 - t) + waistR.rx * t;
+        rz = hipR.rz * (1 - t) + waistR.rz * t;
+      } else if (v < 0.76) {
+        const t = smoothstep(0.44, 0.76, v);
+        rx = waistR.rx * (1 - t) + chestR.rx * t;
+        rz = waistR.rz * (1 - t) + chestR.rz * t;
+      } else if (v < 0.90) {
+        const t = smoothstep(0.76, 0.90, v);
+        rx = chestR.rx * (1 - t) + shHalf * t;
+        rz = chestR.rz * (1 - t * 0.25);
+      } else {
+        const t = smoothstep(0.90, 1.0, v);
+        rx = shHalf * (1 - t) + neckR * t;
+        rz = (chestR.rz * 0.75) * (1 - t) + neckR * t;
+      }
+
+      // Đường cong sống lưng chữ S tự nhiên (lệch Z)
+      const zCenter = Math.sin((v - 0.35) * Math.PI * 1.4) * 0.011;
+      return { rx, rz, zCenter };
+    }
+
+    function getTorsoPoint(v, theta, params) {
+      const y = 0.78 + v * (1.44 - 0.78);
+      const { rx, rz, zCenter } = evaluateTorsoSlice(v, params);
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+
+      let x = rx * cosT;
+      let z = rz * sinT + zCenter;
+
+      // Tạo khối ngực tự nhiên phía trước (sinT > 0)
+      if (sinT > 0.15) {
+        const bustPeak = params.gender === 'female' ? 0.71 : 0.76;
+        const bustSpread = params.gender === 'female' ? 0.010 : 0.014;
+        const bustGauss = Math.exp(-Math.pow((v - bustPeak), 2) / bustSpread);
+        const dualLobe = 0.7 + 0.3 * Math.cos(2 * (theta - Math.PI / 2));
+        const bustAmp = params.gender === 'female' ? 0.025 : 0.011;
+        z += bustGauss * Math.pow(sinT, 1.6) * dualLobe * bustAmp;
+      }
+
+      // Tạo độ cong hông phía sau (sinT < 0)
+      if (sinT < -0.15) {
+        const gluteGauss = Math.exp(-Math.pow((v - 0.15), 2) / 0.014);
+        const gluteAmp = params.gender === 'female' ? 0.026 : 0.016;
+        z -= gluteGauss * Math.pow(-sinT, 1.5) * gluteAmp;
+      }
+
+      return { x, y, z };
+    }
+
+    function update3DMannequin(fitEval) {
+      const garment = GARMENTS[state.garmentKey];
+      const sizeData = garment.sizes[state.size];
+      const heightScale = state.height / 170;
+      const limbScale = 0.84 + (state.weight - 40) / 185;
+
+      mannequin.scale.set(1, heightScale, 1);
+
+      // 1) Cập nhật lưới thân người
+      const tPos = torsoGeo.attributes.position;
+      for (let iy = 0; iy <= Y_SEGS; iy++) {
+        const v = iy / Y_SEGS;
+        for (let ix = 0; ix <= RAD_SEGS; ix++) {
+          const theta = (ix / RAD_SEGS) * Math.PI * 2;
+          const p = getTorsoPoint(v, theta, state);
+          const idx = iy * (RAD_SEGS + 1) + ix;
+          tPos.setXYZ(idx, p.x, p.y, p.z);
+        }
+      }
+      tPos.needsUpdate = true;
+      torsoGeo.computeVertexNormals();
+
+      // 2) Cập nhật phần quần vùng hông (v từ 0 đến 0.36)
+      const pPos = pelvisPantsGeo.attributes.position;
+      for (let iy = 0; iy <= 12; iy++) {
+        const v = (iy / 12) * 0.36;
+        for (let ix = 0; ix <= RAD_SEGS; ix++) {
+          const theta = (ix / RAD_SEGS) * Math.PI * 2;
+          const p = getTorsoPoint(v, theta, state);
+          const idx = iy * (RAD_SEGS + 1) + ix;
+          pPos.setXYZ(idx, p.x * 1.035, p.y, p.z * 1.035);
+        }
+      }
+      pPos.needsUpdate = true;
+      pelvisPantsGeo.computeVertexNormals();
+
+      // 3) Cập nhật lưới áo 3D bám cơ thể + độ rủ vải + Heatmap
+      const hemY = Math.max(0.76, 1.44 - (sizeData.length / 100) / heightScale);
+      const topY = 1.425;
+      const sPos = shirtGeo.attributes.position;
+      const sCol = shirtGeo.attributes.color;
+
+      const chestScaleDiff = Math.max(0, (sizeData.chest - state.chest) / 100);
+      const waistScaleDiff = Math.max(0, (sizeData.waist - state.waist) / 100);
+      const hipScaleDiff = Math.max(0, (sizeData.hip - state.hip) / 100);
+
+      for (let iy = 0; iy <= Y_SEGS; iy++) {
+        const sv = iy / Y_SEGS; // 0 = gấu áo, 1 = cổ áo
+        const y = hemY + sv * (topY - hemY);
+        const bodyV = Math.max(0, Math.min(1, (y - 0.78) / (1.44 - 0.78)));
+
+        // Tính độ dư vải địa phương theo chiều cao áo
+        let localEaseM = 0.008;
+        let localDiffCm = fitEval.effChest;
+        if (bodyV < 0.30) {
+          localEaseM = 0.009 + hipScaleDiff * 0.14;
+          localDiffCm = fitEval.effHip;
+        } else if (bodyV < 0.60) {
+          const t = (bodyV - 0.30) / 0.30;
+          localEaseM = 0.010 + (waistScaleDiff * 0.16) * (1 - t * 0.3);
+          localDiffCm = fitEval.effWaist * (1 - t * 0.4) + fitEval.effChest * (t * 0.4);
+        } else {
+          localEaseM = 0.008 + chestScaleDiff * 0.12;
+          localDiffCm = fitEval.effChest;
+        }
+
+        // Gấu áo hơi rủ tự nhiên nếu rộng
+        const drapeFactor = Math.max(0, 1 - sv * 1.4) * Math.min(0.012, localEaseM * 0.55);
+        const heatCol = getHeatColor(localDiffCm);
+
+        for (let ix = 0; ix <= RAD_SEGS; ix++) {
+          const theta = (ix / RAD_SEGS) * Math.PI * 2;
+          const bp = getTorsoPoint(bodyV, theta, state);
+          const rad = Math.hypot(bp.x, bp.z);
+          const nx = rad > 0.001 ? bp.x / rad : Math.cos(theta);
+          const nz = rad > 0.001 ? bp.z / rad : Math.sin(theta);
+
+          // Nếp gấp vải nhẹ khi rộng
+          const wrinkle = Math.sin(theta * 8 + sv * 3) * drapeFactor * 0.35;
+          const offset = Math.max(0.0075, localEaseM + wrinkle);
+
+          // Nếu là áo rộng ở eo, làm thẳng nhẹ đường rủ từ ngực xuống eo
+          const straightCutBoost = (bodyV > 0.25 && bodyV < 0.58 && waistScaleDiff > 0.08)
+            ? Math.sin(((bodyV - 0.25) / 0.33) * Math.PI) * 0.012 : 0;
+
+          const idx = iy * (RAD_SEGS + 1) + ix;
+          sPos.setXYZ(
+            idx,
+            bp.x + nx * (offset + straightCutBoost),
+            y,
+            bp.z + nz * (offset + straightCutBoost * 0.8)
+          );
+          sCol.setXYZ(idx, heatCol.r, heatCol.g, heatCol.b);
+        }
+      }
+      sPos.needsUpdate = true;
+      sCol.needsUpdate = true;
+      shirtGeo.computeVertexNormals();
+
+      // Cập nhật chất liệu & chế độ Heatmap
+      shirtMat.bumpMap = fabricTextures[garment.weave];
+      if (state.heatmapMode) {
+        shirtMat.vertexColors = true;
+        shirtMat.color.setHex(0xffffff);
+      } else {
+        shirtMat.vertexColors = false;
+        shirtMat.color.set(state.colorHex);
+      }
+      shirtMat.needsUpdate = true;
+
+      // 4) Cập nhật cổ áo, khuy áo, sọc thể thao
+      collarRing.position.set(0, 1.428, 0.004);
+      const collarScale = state.gender === 'female' ? 0.94 : 1.05;
+      collarRing.scale.set(collarScale, collarScale, 1);
+
+      poloCollarGroup.visible = garment.hasCollar;
+      poloCollarGroup.position.set(0, 1.43, 0.008);
+
+      buttonsGroup.visible = garment.hasButtons && !state.heatmapMode;
+      if (garment.hasButtons) {
+        const count = state.garmentKey === 'polo' ? 2 : 5;
+        buttonsGroup.children.forEach((b, i) => {
+          b.visible = i < count;
+          const yPos = 1.37 - i * 0.095;
+          const bv = Math.max(0, Math.min(1, (yPos - 0.78) / (1.44 - 0.78)));
+          const frontP = getTorsoPoint(bv, Math.PI / 2, state);
+          b.position.set(0, yPos, frontP.z + 0.016 + chestScaleDiff * 0.12);
+        });
+      }
+
+      stripeMesh.visible = garment.hasStripe && !state.heatmapMode;
+      if (garment.hasStripe) {
+        const sy = hemY + 0.075;
+        const bv = Math.max(0, Math.min(1, (sy - 0.78) / (1.44 - 0.78)));
+        const sl = evaluateTorsoSlice(bv, state);
+        stripeMesh.position.set(0, sy, sl.zCenter);
+        const sx = (sl.rx + 0.011 + hipScaleDiff * 0.14) / 0.16;
+        const sz = (sl.rz + 0.011 + hipScaleDiff * 0.14) / 0.16;
+        stripeMesh.scale.set(sx, sz, 1);
+      }
+
+      // 5) Cập nhật vị trí đầu, tóc, chân, tay & tay áo
+      headGroup.position.set(0, 1.425, 0);
+      maleHair.visible = state.gender === 'male';
+      femaleHairGroup.visible = state.gender === 'female';
+
+      const legOffset = 0.072 + (state.hip / 100) * 0.032;
+      leftLeg.position.x = -legOffset;
+      rightLeg.position.x = legOffset;
+      leftLeg.scale.set(limbScale, 1, limbScale);
+      rightLeg.scale.set(limbScale, 1, limbScale);
+
+      const armX = (state.shoulder / 100) * 0.49 + 0.016;
+      leftArm.position.set(-armX, 1.375, -0.005);
+      rightArm.position.set(armX, 1.375, -0.005);
+
+      const isLongSleeve = state.garmentKey === 'oxford';
+      const sleeveScale = Math.max(limbScale * 1.02, 0.92 + (sizeData.chest - 90) / 110);
+      [leftArm, rightArm].forEach(arm => {
+        arm.userData.armMesh.scale.set(limbScale, 1, limbScale);
+        arm.userData.sleeveShort.visible = !isLongSleeve;
+        arm.userData.sleeveLong.visible = isLongSleeve;
+        arm.userData.sleeveShort.scale.set(sleeveScale, 1, sleeveScale);
+        arm.userData.sleeveLong.scale.set(sleeveScale, 1, sleeveScale);
+      });
+    }
+
+    // =========================================================
+    // 6. ENGINE PHÂN TÍCH ĐỘ VỪA VẶN & TƯ VẤN AI (THEO HÌNH 1)
+    // =========================================================
+    function getPrefOffset() {
+      if (state.fitPref === 'slim') return -2;
+      if (state.fitPref === 'relaxed') return 4;
+      return 0;
+    }
+
+    function evaluateSizeMetrics(sizeKey) {
+      const garment = GARMENTS[state.garmentKey];
+      const s = garment.sizes[sizeKey];
+      const pref = getPrefOffset();
+
+      // Hiệu số thực (cm) cộng độ co giãn vải
+      const rawChest = s.chest - state.chest;
+      const rawShoulder = (s.shoulder - state.shoulder) * 2.2;
+      const effChest = Math.min(rawChest, rawShoulder + 4) + garment.stretch * 0.65 - pref;
+      const effWaist = (s.waist - state.waist) + garment.stretch * 0.5 - pref;
+      const effHip = (s.hip - state.hip) + garment.stretch * 0.4 - pref;
+
+      // Điểm phù hợp (0..100) — mục tiêu lý tưởng nằm quanh +4..+8 cm
+      const scoreAxis = (val, ideal) => {
+        const delta = val - ideal;
+        if (val < -1) return Math.max(15, 55 + val * 8);
+        return Math.max(30, 100 - Math.abs(delta) * 4.5);
+      };
+      const score = Math.round(
+        scoreAxis(effChest, 6) * 0.46 +
+        scoreAxis(effWaist, 9) * 0.28 +
+        scoreAxis(effHip, 5) * 0.26
+      );
+
+      return { effChest, effWaist, effHip, rawChest, score };
+    }
+
+    function classifyRegion(effVal, isPoseTight) {
+      const adjusted = isPoseTight ? effVal - 2.5 : effVal;
+      if (adjusted < -1) return { label: 'Chật', cls: 'st-tight', color: '#dc2626', pct: 95 };
+      if (adjusted < 3)  return { label: 'Hơi ôm', cls: 'st-warn', color: '#d97706', pct: 68 };
+      if (adjusted <= 12) return { label: 'Vừa vặn', cls: 'st-ok', color: '#16a34a', pct: 84 };
+      return { label: 'Rộng rãi', cls: 'st-loose', color: '#0284c7', pct: 54 };
+    }
+
+    function updateAll() {
+      const garment = GARMENTS[state.garmentKey];
+      const sizeData = garment.sizes[state.size];
+
+      // Cập nhật nhãn số đo cột trái
+      document.getElementById('val-height').textContent = `${state.height} cm`;
+      document.getElementById('val-weight').textContent = `${state.weight} kg`;
+      document.getElementById('val-chest').textContent = `${state.chest} cm`;
+      document.getElementById('val-waist').textContent = `${state.waist} cm`;
+      document.getElementById('val-hip').textContent = `${state.hip} cm`;
+      document.getElementById('val-shoulder').textContent = `${state.shoulder} cm`;
+
+      // Cập nhật thông số kỹ thuật sản phẩm
+      document.getElementById('spec-chest').textContent = `${sizeData.chest} cm`;
+      document.getElementById('spec-waist').textContent = `${sizeData.waist} cm`;
+      document.getElementById('spec-shoulder').textContent = `${sizeData.shoulder} cm`;
+      document.getElementById('spec-length').textContent = `${sizeData.length} cm`;
+      document.getElementById('spec-material').textContent = garment.material;
+
+      // Tìm size phù hợp nhất toàn cục
+      let bestKey = 'M';
+      let bestScore = -1;
+      for (const k of ['S', 'M', 'L', 'XL']) {
+        const res = evaluateSizeMetrics(k);
+        if (res.score > bestScore) {
+          bestScore = res.score;
+          bestKey = k;
+        }
+      }
+      state.bestSize = bestKey;
+
+      // Đánh dấu badge AI trên nút size gợi ý
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        btn.classList.toggle('recommended', btn.dataset.size === bestKey);
+      });
+
+      const curEval = evaluateSizeMetrics(state.size);
+      const rChest = classifyRegion(curEval.effChest, state.poseRaised);
+      const rWaist = classifyRegion(curEval.effWaist, false);
+      const rHip = classifyRegion(curEval.effHip, false);
+
+      // Cập nhật 3 thanh màu vùng cơ thể (Hình 1 báo cáo)
+      const setRegionUI = (idPrefix, r) => {
+        const bar = document.getElementById(`bar-${idPrefix}`);
+        const pill = document.getElementById(`pill-${idPrefix}`);
+        bar.style.width = `${r.pct}%`;
+        bar.style.backgroundColor = r.color;
+        pill.textContent = r.label;
+        pill.className = `status-pill ${r.cls}`;
+      };
+      setRegionUI('chest', rChest);
+      setRegionUI('waist', rWaist);
+      setRegionUI('hip', rHip);
+
+      // Cập nhật ô Size gợi ý lớn
+      document.getElementById('best-size-text').textContent = `SIZE ${bestKey}`;
+      document.getElementById('match-score').textContent = `Độ tương thích size ${state.size}: ${curEval.score}%`;
+
+      const applyBtn = document.getElementById('btn-apply-best');
+      applyBtn.style.display = state.size !== bestKey ? 'inline-block' : 'none';
+
+      const card = document.getElementById('ai-result-card');
+      const badge = document.getElementById('overall-badge');
+      card.className = 'ai-result-card';
+
+      if (rChest.cls === 'st-tight' || rWaist.cls === 'st-tight' || rHip.cls === 'st-tight') {
+        card.classList.add('tight');
+        badge.textContent = `Size ${state.size}: Bị chật`;
+        badge.style.background = '#dc2626';
+      } else if (rChest.cls === 'st-warn' || rWaist.cls === 'st-warn' || rHip.cls === 'st-warn') {
+        card.classList.add('warn');
+        badge.textContent = `Size ${state.size}: Mặc hơi ôm`;
+        badge.style.background = '#d97706';
+      } else if (rChest.cls === 'st-loose' && rWaist.cls === 'st-loose') {
+        card.classList.add('loose');
+        badge.textContent = `Size ${state.size}: Form rộng`;
+        badge.style.background = '#0284c7';
+      } else {
+        badge.textContent = `Size ${state.size}: Mặc vừa đẹp`;
+        badge.style.background = '#166534';
+      }
+
+      // Sinh câu LỜI KHUYÊN TỪ AI bằng tiếng Việt tự nhiên (phong cách Hình 1 báo cáo)
+      const adviceParts = [];
+      if (rChest.cls === 'st-ok' && rWaist.cls === 'st-ok') {
+        adviceParts.push(`“Size ${state.size} vừa đẹp ở phần vai, ngực và eo theo đúng số đo bạn nhập.`);
+      } else if (rChest.cls === 'st-tight' || rWaist.cls === 'st-tight') {
+        adviceParts.push(`“Size ${state.size} đang bị căng chật ở vùng ${rChest.cls === 'st-tight' ? 'vai & ngực' : 'eo'} do vượt ngưỡng thoải mái của ${garment.material.toLowerCase()}.`);
+      } else if (rChest.cls === 'st-loose') {
+        adviceParts.push(`“Size ${state.size} cho cảm giác rộng rãi theo dáng Oversize ở thân trên.`);
+      } else {
+        adviceParts.push(`“Size ${state.size} ôm sát cơ thể ở vùng vai/ngực.`);
+      }
+
+      if (rHip.cls === 'st-warn' || rHip.cls === 'st-tight') {
+        adviceParts.push(`Tuy nhiên phần hông/gấu áo có thể ${rHip.label.toLowerCase()} do ${garment.stretch === 0 ? 'chất vải ít co giãn' : 'số đo vòng 3 lớn hơn form áo chuẩn'}.`);
+      }
+
+      if (state.poseRaised) {
+        adviceParts.push(
+          rChest.cls === 'st-tight' || rChest.cls === 'st-warn'
+            ? `Khi giơ tay vận động, vùng nách và vai sẽ hơi kích nhẹ.`
+            : `Khi giơ tay vận động, vùng vai vẫn cử động thoải mái không bị kéo căng.`
+        );
+      }
+
+      if (state.size !== bestKey) {
+        adviceParts.push(`Hệ thống khuyên bạn chuyển sang Size ${bestKey} để tối ưu phom dáng khi đi học hoặc vận động.”`);
+      } else {
+        const nextSize = { S: 'M', M: 'L', L: 'XL', XL: 'XL' }[bestKey];
+        if (bestKey !== 'XL' && (rHip.cls === 'st-warn' || garment.stretch === 0)) {
+          adviceParts.push(`Nếu bạn thích mặc rộng rãi, thoải mái khi đi học hoặc vận động thì có thể cân nhắc tăng lên Size ${nextSize}.”`);
+        } else {
+          adviceParts.push(`Đây là kích cỡ tối ưu nhất cho hồ sơ cơ thể của bạn, hạn chế tối đa rủi ro đổi trả.”`);
+        }
+      }
+
+      document.getElementById('ai-advice-text').textContent = adviceParts.join(' ');
+
+      // Cập nhật mô hình 3D
+      update3DMannequin(curEval);
+    }
+
+    // =========================================================
+    // 7. SỰ KIỆN GIAO DIỆN, AI ƯỚC LƯỢNG & LƯU HỒ SƠ
+    // =========================================================
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    const sliderKeys = ['height', 'weight', 'chest', 'waist', 'hip', 'shoulder'];
+    sliderKeys.forEach(key => {
+      document.getElementById(key).addEventListener('input', (e) => {
+        state[key] = Number(e.target.value);
+        updateAll();
+      });
+    });
+
+    // Chuyển đổi Nam / Nữ
+    document.querySelectorAll('#gender-seg .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#gender-seg .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.gender = btn.dataset.gender;
+        // Điều chỉnh tỷ lệ vai/hông gợi ý ban đầu nếu người dùng đổi giới tính
+        if (state.gender === 'female') {
+          state.shoulder = Math.min(state.shoulder, 39);
+          state.waist = Math.min(state.waist, 68);
+        } else {
+          state.shoulder = Math.max(state.shoulder, 43);
+        }
+        syncSlidersFromState();
+        updateAll();
+      });
+    });
+
+    // Sở thích mặc
+    document.querySelectorAll('#pref-seg .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#pref-seg .seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.fitPref = btn.dataset.pref;
+        updateAll();
+      });
+    });
+
+    // AI ước lượng số đo 3 vòng & ngang vai từ chiều cao + cân nặng
+    document.getElementById('btn-ai-estimate').addEventListener('click', () => {
+      const h = state.height;
+      const w = state.weight;
+      const bmi = w / Math.pow(h / 100, 2);
+      const isF = state.gender === 'female';
+
+      const clamp = (v, min, max) => Math.round(Math.max(min, Math.min(max, v)));
+      if (isF) {
+        state.chest = clamp(50 + bmi * 1.65 + (h - 160) * 0.12, 74, 114);
+        state.waist = clamp(30 + bmi * 1.80 + (h - 160) * 0.08, 54, 100);
+        state.hip = clamp(54 + bmi * 1.85 + (h - 160) * 0.14, 78, 118);
+        state.shoulder = clamp(28 + bmi * 0.42 + (h - 160) * 0.12, 34, 48);
+      } else {
+        state.chest = clamp(48 + bmi * 1.92 + (h - 170) * 0.15, 76, 116);
+        state.waist = clamp(32 + bmi * 1.98 + (h - 170) * 0.10, 58, 104);
+        state.hip = clamp(52 + bmi * 1.85 + (h - 170) * 0.14, 80, 116);
+        state.shoulder = clamp(31 + bmi * 0.50 + (h - 170) * 0.14, 37, 54);
+      }
+      syncSlidersFromState();
+      updateAll();
+      showToast(`✨ AI đã ước lượng số đo chuẩn (BMI ${bmi.toFixed(1)})`);
+    });
+
+    function syncSlidersFromState() {
+      sliderKeys.forEach(k => { document.getElementById(k).value = state[k]; });
+    }
+
+    // Lưu / Khôi phục hồ sơ Digital Twin
+    document.getElementById('btn-save').addEventListener('click', () => {
+      const payload = {
+        gender: state.gender, height: state.height, weight: state.weight,
+        chest: state.chest, waist: state.waist, hip: state.hip,
+        shoulder: state.shoulder, fitPref: state.fitPref
+      };
+      localStorage.setItem('vto3d_profile_v2', JSON.stringify(payload));
+      document.getElementById('profile-status').textContent = '✓ Đã lưu hồ sơ';
+      showToast('💾 Đã lưu hồ sơ hình nộm 3D cho các lần mua sau');
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      Object.assign(state, { gender: 'male', height: 170, weight: 62, chest: 90, waist: 74, hip: 92, shoulder: 43, fitPref: 'regular' });
+      document.querySelectorAll('#gender-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.gender === 'male'));
+      document.querySelectorAll('#pref-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.pref === 'regular'));
+      syncSlidersFromState();
+      updateAll();
+      showToast('↺ Đã đặt lại số đo mặc định');
+    });
+
+    // Chọn loại áo
+    document.querySelectorAll('.garment-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.garment-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        state.garmentKey = card.dataset.garment;
+        updateAll();
+      });
+    });
+
+    // Chọn màu vải
+    document.querySelectorAll('.swatch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        sw.classList.add('active');
+        state.colorHex = sw.dataset.color;
+        if (state.heatmapMode) {
+          state.heatmapMode = false;
+          document.getElementById('btn-heatmap').classList.remove('active');
+          document.getElementById('heatmap-legend').classList.remove('show');
+        }
+        updateAll();
+      });
+    });
+
+    // Chọn size
+    document.querySelectorAll('.size-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.size = btn.dataset.size;
+        updateAll();
+      });
+    });
+
+    document.getElementById('btn-apply-best').addEventListener('click', () => {
+      state.size = state.bestSize;
+      document.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', b.dataset.size === state.size));
+      updateAll();
+      showToast(`✓ Đã mặc thử Size ${state.size} theo gợi ý AI`);
+    });
+
+    // Bật/Tắt bản đồ nhiệt độ căng vải
+    document.getElementById('btn-heatmap').addEventListener('click', (e) => {
+      state.heatmapMode = !state.heatmapMode;
+      e.currentTarget.classList.toggle('active', state.heatmapMode);
+      document.getElementById('heatmap-legend').classList.toggle('show', state.heatmapMode);
+      updateAll();
+    });
+
+    // Bật/Tắt tư thế giơ tay thử độ căng vai
+    document.getElementById('btn-pose').addEventListener('click', (e) => {
+      state.poseRaised = !state.poseRaised;
+      e.currentTarget.classList.toggle('active', state.poseRaised);
+      updateAll();
+    });
+
+    // =========================================================
+    // 8. ĐIỀU KHIỂN CAMERA, XOAY 360°, ZOOM & ANIMATION MƯỢT
+    // =========================================================
+    const rotateSlider = document.getElementById('rotate-slider');
+    const angleVal = document.getElementById('angle-val');
+    const btnSpin = document.getElementById('btn-spin');
+
+    function syncAngleUI() {
+      let deg = Math.round((targetRotationY * 180 / Math.PI) % 360);
+      if (deg < 0) deg += 360;
+      rotateSlider.value = deg;
+      angleVal.textContent = `${deg}°`;
+    }
+
+    let isDragging = false;
+    let prevX = 0, prevY = 0;
+
+    container.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      state.autoSpin = false;
+      btnSpin.classList.remove('active');
+    });
+    window.addEventListener('pointerup', () => isDragging = false);
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      targetRotationY += dx * 0.011;
+      targetCamElevation = Math.max(0.72, Math.min(1.95, targetCamElevation + dy * 0.004));
+      syncAngleUI();
+    });
+
+    container.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      targetCamDistance = Math.max(1.95, Math.min(4.3, targetCamDistance + e.deltaY * 0.002));
+    }, { passive: false });
+
+    rotateSlider.addEventListener('input', () => {
+      state.autoSpin = false;
+      btnSpin.classList.remove('active');
+      targetRotationY = Number(rotateSlider.value) * Math.PI / 180;
+      angleVal.textContent = `${rotateSlider.value}°`;
+    });
+
+    btnSpin.addEventListener('click', () => {
+      state.autoSpin = !state.autoSpin;
+      btnSpin.classList.toggle('active', state.autoSpin);
+    });
+
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.autoSpin = false;
+        btnSpin.classList.remove('active');
+        targetRotationY = Number(btn.dataset.angle) * Math.PI / 180;
+        syncAngleUI();
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    // Tự động nạp hồ sơ đã lưu (nếu có)
+    try {
+      const saved = localStorage.getItem('vto3d_profile_v2');
+      if (saved) {
+        Object.assign(state, JSON.parse(saved));
+        document.querySelectorAll('#gender-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.gender === state.gender));
+        document.querySelectorAll('#pref-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.pref === state.fitPref));
+        syncSlidersFromState();
+        document.getElementById('profile-status').textContent = '✓ Đã nạp hồ sơ';
+      }
+    } catch (_) {}
+
+    // Vòng lặp Render mượt + Hiệu ứng thở & nâng tay
+    const clock = new THREE.Clock();
+    let currentArmLift = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      if (state.autoSpin) {
+        targetRotationY += 0.008;
+        syncAngleUI();
+      }
+
+      // Nội suy xoay và camera mượt mà
+      turntableGroup.rotation.y += (targetRotationY - turntableGroup.rotation.y) * 0.12;
+      camDistance += (targetCamDistance - camDistance) * 0.1;
+      camElevation += (targetCamElevation - camElevation) * 0.1;
+      camera.position.set(0, camElevation, camDistance);
+      camera.lookAt(lookTarget);
+
+      // Nhịp thở nhẹ tự nhiên + tư thế giơ tay thử độ căng vai
+      const targetLift = state.poseRaised ? 1 : 0;
+      currentArmLift += (targetLift - currentArmLift) * 0.09;
+      const breath = Math.sin(t * 1.9) * 0.012;
+
+      leftArm.rotation.z = -0.13 - currentArmLift * 1.15 - breath;
+      rightArm.rotation.z = 0.13 + currentArmLift * 1.15 + breath;
+      leftArm.rotation.x = currentArmLift * 0.18;
+      rightArm.rotation.x = currentArmLift * 0.18;
+
+      renderer.render(scene, camera);
+    }
+
+    updateAll();
+    animate();
+  </script>
+</body>
+</html>
